@@ -5,7 +5,7 @@ Stdlib only. Reads meta-social.config.json (access_token, ig_user_id) and a post
 
   {
     "id": "2026-12-09-descendant",
-    "type": "reel" | "carousel" | "image",
+    "type": "reel" | "carousel" | "image" | "story",   # story: 1 image or video (max 60 s), no caption
     "media": ["https://media.example/…/01.png", ...],   # public HTTPS URLs, in order
     "cover_url": "https://…/cover.jpg",                 # optional, reels only
     "caption": "…",
@@ -53,11 +53,11 @@ def check(spec):
     t = spec.get("type")
     media = spec.get("media", [])
     cap = spec.get("caption", "")
-    if t not in ("reel", "carousel", "image"):
-        problems.append(f"type must be reel, carousel or image, got {t!r}")
+    if t not in ("reel", "carousel", "image", "story"):
+        problems.append(f"type must be reel, carousel, image or story, got {t!r}")
     if t == "carousel" and not (2 <= len(media) <= 20):
         problems.append(f"carousel needs 2-20 items, has {len(media)}")
-    if t in ("reel", "image") and len(media) != 1:
+    if t in ("reel", "image", "story") and len(media) != 1:
         problems.append(f"{t} needs exactly 1 media URL, has {len(media)}")
     if len(cap) > 2200:
         problems.append(f"caption is {len(cap)} chars (max 2200)")
@@ -72,7 +72,9 @@ def check(spec):
             problems.append(f"URL not reachable: {u} ({info})")
         elif t == "reel" and u in media and "video" not in info:
             problems.append(f"reel media is not served as video: {u} ({info})")
-        elif t != "reel" and "image" not in info:
+        elif t == "story" and "image" not in info and "video" not in info:
+            problems.append(f"story media is not served as an image or video: {u} ({info})")
+        elif t not in ("reel", "story") and "image" not in info:
             problems.append(f"not served as an image: {u} ({info})")
     return problems
 
@@ -89,8 +91,22 @@ def wait_ready(cid, token, timeout_s):
     raise SystemExit(f"container {cid} not ready after {timeout_s}s")
 
 
+def is_video(url):
+    return "video" in head_ok(url)[1]
+
+
 def publish(spec, token, ig):
-    t, media, cap = spec["type"], spec["media"], spec["caption"]
+    t, media, cap = spec["type"], spec["media"], spec.get("caption", "")
+    if t == "story":
+        # Stories take no caption and no stickers through the API.
+        if is_video(media[0]):
+            cid = call("POST", f"{ig}/media", token, media_type="STORIES", video_url=media[0])["id"]
+            wait_ready(cid, token, 600)
+        else:
+            cid = call("POST", f"{ig}/media", token, media_type="STORIES", image_url=media[0])["id"]
+            wait_ready(cid, token, 120)
+        pub = call("POST", f"{ig}/media_publish", token, creation_id=cid)
+        return pub["id"], "(story: no permalink; check the profile)"
     if t == "image":
         cid = call("POST", f"{ig}/media", token, image_url=media[0], caption=cap)["id"]
         wait_ready(cid, token, 120)
@@ -147,7 +163,22 @@ def fb_wait_video(vid, token, timeout_s=600):
 def publish_facebook(spec, acct):
     page = acct["fb_page_id"]
     tok = page_token(acct)
-    t, media, cap = spec["type"], spec["media"], spec["caption"]
+    t, media, cap = spec["type"], spec["media"], spec.get("caption", "")
+    if t == "story":
+        if is_video(media[0]):
+            vid = call("POST", f"{page}/video_stories", tok, upload_phase="start")["video_id"]
+            req = urllib.request.Request(f"{RUPLOAD}/{vid}", method="POST", data=b"",
+                                         headers={"Authorization": "OAuth " + tok, "file_url": media[0]})
+            try:
+                with urllib.request.urlopen(req, timeout=300) as r:
+                    json.load(r)
+            except urllib.error.HTTPError as e:
+                raise SystemExit(f"Facebook story upload error {e.code}: {e.read().decode(errors='replace')}")
+            r = call("POST", f"{page}/video_stories", tok, upload_phase="finish", video_id=vid)
+        else:
+            photo = call("POST", f"{page}/photos", tok, url=media[0], published="false")["id"]
+            r = call("POST", f"{page}/photo_stories", tok, photo_id=photo)
+        return r.get("post_id") or r.get("id") or "ok", "(story)"
     if t == "image":
         r = call("POST", f"{page}/photos", tok, url=media[0], message=cap)
         post_id = r.get("post_id") or r["id"]
@@ -198,6 +229,7 @@ def main():
     a = ap.parse_args()
     acct = json.load(open(a.config))["accounts"]["default"]
     spec = json.load(open(a.spec))
+    spec.setdefault("caption", "")
     probs = check(spec)
     if probs:
         print("NOT READY:\n- " + "\n- ".join(probs))
