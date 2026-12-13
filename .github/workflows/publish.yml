@@ -31,9 +31,11 @@ jobs:
           json.dump({"accounts": {"default": a}}, open("meta-social.config.json", "w"))
           P
           git config user.name "publisher-bot"; git config user.email "publisher-bot@users.noreply.github.com"
+      - name: Fetch remote post queue
+        run: python3 fetch_remote.py
       - name: Validate all specs (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
-        run: for f in specs/*.json; do python3 publisher/ig_publish.py "$f" --config meta-social.config.json --check || exit 1; done
+        run: for f in specs/*.json remote_specs/*.json; do [ -e "$f" ] || continue; python3 publisher/ig_publish.py "$f" --config meta-social.config.json --check || exit 1; done
       - name: Dry run (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
         run: python3 run_due.py --dry-run

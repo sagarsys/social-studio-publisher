@@ -1,3 +1,4 @@
 meta-social.config.json
 *.config.json
 __pycache__/
+remote_specs/

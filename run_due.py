@@ -24,7 +24,7 @@ def main():
     now = dt.datetime.now(dt.timezone.utc)
     led = json.load(open("published.json"))
     failed = False
-    for f in sorted(glob.glob("specs/*.json")):
+    for f in sorted(glob.glob("specs/*.json") + glob.glob("remote_specs/*.json")):
         s = json.load(open(f)); sid = s["id"]; t = when(s["scheduled_for"])
         if sid in led or t < start or t > now:
             continue
