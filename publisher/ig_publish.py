@@ -9,6 +9,8 @@ Stdlib only. Reads meta-social.config.json (access_token, ig_user_id) and a post
     "media": ["https://media.example/…/01.png", ...],   # public HTTPS URLs, in order
     "cover_url": "https://…/cover.jpg",                 # optional, reels only
     "caption": "…",
+    "alt_text": ["…", ...],                             # image/carousel: one per media item (warns if missing)
+    "ai_generated": false,                              # true: apply Meta's "AI info" label on IG
     "approved": false                                   # must be true to publish
   }
 
@@ -63,6 +65,14 @@ def check(spec):
         problems.append(f"caption is {len(cap)} chars (max 2200)")
     if cap.count("#") > 30:
         problems.append("more than 30 hashtags")
+    if t in ("image", "carousel"):
+        alts = spec.get("alt_text") or []
+        if not alts:
+            print("WARNING: no alt_text in spec; images go out without descriptions")
+        elif len(alts) != len(media) or not all(a.strip() for a in alts):
+            problems.append(f"alt_text needs one non-empty entry per image ({len(alts)} for {len(media)})")
+        elif any(len(a) > 1000 for a in alts):
+            problems.append("alt_text entries must be 1000 chars or fewer")
     for u in media + ([spec["cover_url"]] if spec.get("cover_url") else []):
         if not u.startswith("https://"):
             problems.append(f"not a public https URL: {u}")
@@ -95,6 +105,21 @@ def is_video(url):
     return "video" in head_ok(url)[1]
 
 
+def alt(spec, i):
+    alts = spec.get("alt_text") or []
+    return alts[i] if i < len(alts) else ""
+
+
+def create(ig, token, spec, **p):
+    """Create a container; add the AI label when asked, retrying without it if the API rejects it."""
+    if spec.get("ai_generated"):
+        try:
+            return call("POST", f"{ig}/media", token, is_ai_generated="true", **p)["id"]
+        except SystemExit as e:
+            print(f"WARNING: is_ai_generated rejected ({e}); posting without it. Add the AI label in the app.")
+    return call("POST", f"{ig}/media", token, **p)["id"]
+
+
 def publish(spec, token, ig):
     t, media, cap = spec["type"], spec["media"], spec.get("caption", "")
     if t == "story":
@@ -108,22 +133,22 @@ def publish(spec, token, ig):
         pub = call("POST", f"{ig}/media_publish", token, creation_id=cid)
         return pub["id"], "(story: no permalink; check the profile)"
     if t == "image":
-        cid = call("POST", f"{ig}/media", token, image_url=media[0], caption=cap)["id"]
+        cid = create(ig, token, spec, image_url=media[0], caption=cap, alt_text=alt(spec, 0))
         wait_ready(cid, token, 120)
     elif t == "reel":
         p = dict(media_type="REELS", video_url=media[0], caption=cap, share_to_feed="true")
         if spec.get("cover_url"):
             p["cover_url"] = spec["cover_url"]
-        cid = call("POST", f"{ig}/media", token, **p)["id"]
+        cid = create(ig, token, spec, **p)
         wait_ready(cid, token, 600)
     else:
         kids = []
-        for u in media:
-            k = call("POST", f"{ig}/media", token, image_url=u, is_carousel_item="true")["id"]
+        for i, u in enumerate(media):
+            k = call("POST", f"{ig}/media", token, image_url=u, is_carousel_item="true",
+                     alt_text=alt(spec, i))["id"]
             wait_ready(k, token, 120)
             kids.append(k)
-        cid = call("POST", f"{ig}/media", token, media_type="CAROUSEL",
-                   children=",".join(kids), caption=cap)["id"]
+        cid = create(ig, token, spec, media_type="CAROUSEL", children=",".join(kids), caption=cap)
         wait_ready(cid, token, 180)
     pub = call("POST", f"{ig}/media_publish", token, creation_id=cid)
     link = call("GET", pub["id"], token, fields="permalink").get("permalink")
@@ -180,10 +205,11 @@ def publish_facebook(spec, acct):
             r = call("POST", f"{page}/photo_stories", tok, photo_id=photo)
         return r.get("post_id") or r.get("id") or "ok", "(story)"
     if t == "image":
-        r = call("POST", f"{page}/photos", tok, url=media[0], message=cap)
+        r = call("POST", f"{page}/photos", tok, url=media[0], message=cap, alt_text_custom=alt(spec, 0))
         post_id = r.get("post_id") or r["id"]
     elif t == "carousel":
-        ids = [call("POST", f"{page}/photos", tok, url=u, published="false")["id"] for u in media]
+        ids = [call("POST", f"{page}/photos", tok, url=u, published="false",
+                    alt_text_custom=alt(spec, i))["id"] for i, u in enumerate(media)]
         params = {"message": cap}
         for i, fid in enumerate(ids):
             params[f"attached_media[{i}]"] = json.dumps({"media_fbid": fid})
