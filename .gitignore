@@ -1,0 +1,3 @@
+meta-social.config.json
+*.config.json
+__pycache__/

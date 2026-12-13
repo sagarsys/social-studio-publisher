@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""ig_publish.py - publish an approved Soul Blueprint post to Instagram (Unified Login token).
+
+Stdlib only. Reads meta-social.config.json (access_token, ig_user_id) and a post spec:
+
+  {
+    "id": "2026-12-09-descendant",
+    "type": "reel" | "carousel" | "image",
+    "media": ["https://media.example/…/01.png", ...],   # public HTTPS URLs, in order
+    "cover_url": "https://…/cover.jpg",                 # optional, reels only
+    "caption": "…",
+    "approved": false                                   # must be true to publish
+  }
+
+Usage:
+  python3 ig_publish.py spec.json --config meta-social.config.json --check     # validate only, never posts
+  python3 ig_publish.py spec.json --config meta-social.config.json --publish   # posts to IG, then FB Page if fb_page_id set
+  python3 ig_publish.py spec.json --config meta-social.config.json --facebook-only  # FB Page only (backfill)
+"""
+import argparse, json, sys, time, urllib.error, urllib.parse, urllib.request
+
+API = "https://graph.facebook.com/v24.0"
+
+
+def call(method, path, token, **params):
+    data = None
+    url = f"{API}/{path}"
+    if method == "GET":
+        url += "?" + urllib.parse.urlencode(params)
+    else:
+        data = urllib.parse.urlencode(params).encode()
+    req = urllib.request.Request(url, data=data, method=method,
+                                 headers={"Authorization": "Bearer " + token})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        body = e.read().decode(errors="replace")
+        raise SystemExit(f"Graph API error {e.code} on {path}: {body}")
+
+
+def head_ok(url):
+    try:
+        req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": "Mozilla/5.0 (Macintosh) SoulBlueprintPublisher/1.0"})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return r.status == 200, r.headers.get("Content-Type", "")
+    except Exception as e:
+        return False, str(e)
+
+
+def check(spec):
+    problems = []
+    t = spec.get("type")
+    media = spec.get("media", [])
+    cap = spec.get("caption", "")
+    if t not in ("reel", "carousel", "image"):
+        problems.append(f"type must be reel, carousel or image, got {t!r}")
+    if t == "carousel" and not (2 <= len(media) <= 20):
+        problems.append(f"carousel needs 2-20 items, has {len(media)}")
+    if t in ("reel", "image") and len(media) != 1:
+        problems.append(f"{t} needs exactly 1 media URL, has {len(media)}")
+    if len(cap) > 2200:
+        problems.append(f"caption is {len(cap)} chars (max 2200)")
+    if cap.count("#") > 30:
+        problems.append("more than 30 hashtags")
+    for u in media + ([spec["cover_url"]] if spec.get("cover_url") else []):
+        if not u.startswith("https://"):
+            problems.append(f"not a public https URL: {u}")
+            continue
+        ok, info = head_ok(u)
+        if not ok:
+            problems.append(f"URL not reachable: {u} ({info})")
+        elif t == "reel" and u in media and "video" not in info:
+            problems.append(f"reel media is not served as video: {u} ({info})")
+        elif t != "reel" and "image" not in info:
+            problems.append(f"not served as an image: {u} ({info})")
+    return problems
+
+
+def wait_ready(cid, token, timeout_s):
+    start = time.time()
+    while time.time() - start < timeout_s:
+        st = call("GET", cid, token, fields="status_code,status").get("status_code")
+        if st == "FINISHED":
+            return
+        if st in ("ERROR", "EXPIRED"):
+            raise SystemExit(f"container {cid} failed: {st}")
+        time.sleep(5)
+    raise SystemExit(f"container {cid} not ready after {timeout_s}s")
+
+
+def publish(spec, token, ig):
+    t, media, cap = spec["type"], spec["media"], spec["caption"]
+    if t == "image":
+        cid = call("POST", f"{ig}/media", token, image_url=media[0], caption=cap)["id"]
+        wait_ready(cid, token, 120)
+    elif t == "reel":
+        p = dict(media_type="REELS", video_url=media[0], caption=cap, share_to_feed="true")
+        if spec.get("cover_url"):
+            p["cover_url"] = spec["cover_url"]
+        cid = call("POST", f"{ig}/media", token, **p)["id"]
+        wait_ready(cid, token, 600)
+    else:
+        kids = []
+        for u in media:
+            k = call("POST", f"{ig}/media", token, image_url=u, is_carousel_item="true")["id"]
+            wait_ready(k, token, 120)
+            kids.append(k)
+        cid = call("POST", f"{ig}/media", token, media_type="CAROUSEL",
+                   children=",".join(kids), caption=cap)["id"]
+        wait_ready(cid, token, 180)
+    pub = call("POST", f"{ig}/media_publish", token, creation_id=cid)
+    link = call("GET", pub["id"], token, fields="permalink").get("permalink")
+    return pub["id"], link
+
+
+# ---------- Facebook Page cross-post ----------
+# Graph API posts to Instagram do NOT trigger the app's "share to Facebook" setting,
+# so we post to the linked Page ourselves. Config (accounts.default):
+#   "fb_page_id": "<page id>"                      (required to enable cross-posting)
+#   "fb_page_access_token": "<page token>"         (optional; else fetched with access_token,
+#                                                   which then needs pages_manage_posts on the Page)
+RUPLOAD = "https://rupload.facebook.com/video-upload/v24.0"
+
+
+def page_token(acct):
+    if acct.get("fb_page_access_token"):
+        return acct["fb_page_access_token"]
+    r = call("GET", acct["fb_page_id"], acct["access_token"], fields="access_token")
+    if "access_token" not in r:
+        raise SystemExit("could not get a Page access token: the token needs pages_manage_posts "
+                         "and the Page must be assigned to the system user")
+    return r["access_token"]
+
+
+def fb_wait_video(vid, token, timeout_s=600):
+    start = time.time()
+    while time.time() - start < timeout_s:
+        st = call("GET", vid, token, fields="status").get("status", {})
+        if st.get("video_status") == "ready" or (st.get("publishing_phase") or {}).get("status") == "complete":
+            return
+        if st.get("video_status") == "error":
+            raise SystemExit(f"Facebook video {vid} failed: {st}")
+        time.sleep(10)
+
+
+def publish_facebook(spec, acct):
+    page = acct["fb_page_id"]
+    tok = page_token(acct)
+    t, media, cap = spec["type"], spec["media"], spec["caption"]
+    if t == "image":
+        r = call("POST", f"{page}/photos", tok, url=media[0], message=cap)
+        post_id = r.get("post_id") or r["id"]
+    elif t == "carousel":
+        ids = [call("POST", f"{page}/photos", tok, url=u, published="false")["id"] for u in media]
+        params = {"message": cap}
+        for i, fid in enumerate(ids):
+            params[f"attached_media[{i}]"] = json.dumps({"media_fbid": fid})
+        post_id = call("POST", f"{page}/feed", tok, **params)["id"]
+    else:  # reel
+        vid = call("POST", f"{page}/video_reels", tok, upload_phase="start")["video_id"]
+        req = urllib.request.Request(f"{RUPLOAD}/{vid}", method="POST", data=b"",
+                                     headers={"Authorization": "OAuth " + tok, "file_url": media[0]})
+        try:
+            with urllib.request.urlopen(req, timeout=300) as r:
+                json.load(r)
+        except urllib.error.HTTPError as e:
+            raise SystemExit(f"Facebook reel upload error {e.code}: {e.read().decode(errors='replace')}")
+        call("POST", f"{page}/video_reels", tok, upload_phase="finish", video_id=vid,
+             video_state="PUBLISHED", description=cap)
+        fb_wait_video(vid, tok)
+        post_id = vid
+    link = call("GET", post_id, tok, fields="permalink_url").get("permalink_url")
+    return post_id, link
+
+
+def crosspost_facebook(spec, acct):
+    """Never raises: a Facebook problem must not make anyone re-run the Instagram publish."""
+    if not acct.get("fb_page_id"):
+        print("FACEBOOK SKIPPED: no fb_page_id in config (cross-posting not set up)")
+        return
+    try:
+        pid, link = publish_facebook(spec, acct)
+        print(f"FACEBOOK PUBLISHED {spec['id']}: post {pid} {link}")
+    except SystemExit as e:
+        print(f"FACEBOOK FAILED {spec['id']} (Instagram post is live, do not re-run --publish): {e}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("spec")
+    ap.add_argument("--config", required=True)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--check", action="store_true")
+    g.add_argument("--publish", action="store_true")
+    g.add_argument("--facebook-only", action="store_true",
+                   help="post only to the Facebook Page (backfill for a post already on Instagram)")
+    a = ap.parse_args()
+    acct = json.load(open(a.config))["accounts"]["default"]
+    spec = json.load(open(a.spec))
+    probs = check(spec)
+    if probs:
+        print("NOT READY:\n- " + "\n- ".join(probs))
+        sys.exit(2)
+    print(f"READY: {spec['id']} ({spec['type']}, {len(spec['media'])} media, {len(spec['caption'])} chars)")
+    if a.check:
+        print("Facebook cross-post: " + ("on, Page " + acct["fb_page_id"] if acct.get("fb_page_id") else "OFF (no fb_page_id in config)"))
+        return
+    if spec.get("approved") is not True:
+        sys.exit("Refusing to publish: spec is not marked approved:true")
+    if a.facebook_only:
+        crosspost_facebook(spec, acct)
+        return
+    mid, link = publish(spec, acct["access_token"], acct["ig_user_id"])
+    print(f"PUBLISHED {spec['id']}: media {mid} {link}", flush=True)
+    crosspost_facebook(spec, acct)
+
+
+if __name__ == "__main__":
+    main()
