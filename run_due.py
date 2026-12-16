@@ -28,7 +28,10 @@ def main():
     except FileNotFoundError:
         accounts = {"default": {}}
     failed = False
-    for f in sorted(glob.glob("specs/*.json") + glob.glob("remote_specs/*.json")):
+    def due(f):
+        return when(json.load(open(f))["scheduled_for"])
+    # Oldest first, so posts that come due in the same run go out in their scheduled order.
+    for f in sorted(glob.glob("specs/*.json") + glob.glob("remote_specs/*.json"), key=lambda f: (due(f), f)):
         s = json.load(open(f)); sid = s["id"]; t = when(s["scheduled_for"])
         if sid in led or t < start or t > now:
             continue
@@ -43,6 +46,14 @@ def main():
             print(f"MISSED {sid}: more than {cfg['max_late_minutes']} min late, not posting")
             failed = True
             if not dry: save(led, f"missed {sid}")
+            continue
+        # Pre-flight check (no posting). If media is not online yet or the spec is invalid,
+        # leave it out of the ledger so it is retried next run, until it is too late (then "missed").
+        c = subprocess.run([sys.executable, "publisher/ig_publish.py", f, "--config", "meta-social.config.json", "--check"],
+                           capture_output=True, text=True)
+        if c.returncode != 0:
+            print(f"WAITING {sid}: not ready, retrying next run\n" + (c.stdout + c.stderr).strip())
+            failed = True
             continue
         if dry:
             print(f"WOULD PUBLISH {sid}"); continue

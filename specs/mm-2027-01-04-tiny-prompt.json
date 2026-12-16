@@ -1,5 +1,5 @@
 {
- "id": "mm-2027-01-08-tiny-prompt",
+ "id": "mm-2027-01-04-tiny-prompt",
  "account": "memento-magic",
  "type": "image",
  "media": [
@@ -10,6 +10,6 @@
   "Magic the cat tilts his head. Text: What smelled good today? Answer in the comments, or in your journal where Magic can keep it."
  ],
  "ai_generated": false,
- "scheduled_for": "2027-01-08T17:00:00[Europe/Amsterdam]",
+ "scheduled_for": "2027-01-04T17:00:00[Europe/Amsterdam]",
  "approved": true
 }
