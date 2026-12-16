@@ -28,10 +28,19 @@ def main():
     except FileNotFoundError:
         accounts = {"default": {}}
     failed = False
+    began = dt.datetime.now(dt.timezone.utc)
     def due(f):
         return when(json.load(open(f))["scheduled_for"])
+    files = glob.glob("specs/*.json") + glob.glob("remote_specs/*.json")
+    # A "series" (e.g. the frames of one story set) must go out in order: a frame waits
+    # while any earlier frame of its series has no ledger entry yet.
+    series = {}
+    for f in files:
+        sp = json.load(open(f))
+        if sp.get("series"):
+            series.setdefault(sp["series"], []).append((when(sp["scheduled_for"]), sp["id"]))
     # Oldest first, so posts that come due in the same run go out in their scheduled order.
-    for f in sorted(glob.glob("specs/*.json") + glob.glob("remote_specs/*.json"), key=lambda f: (due(f), f)):
+    for f in sorted(files, key=lambda f: (due(f), f)):
         s = json.load(open(f)); sid = s["id"]; t = when(s["scheduled_for"])
         if sid in led or t < start or t > now:
             continue
@@ -41,6 +50,15 @@ def main():
         if acct not in accounts:
             # Not recorded in the ledger, so it posts once the account's secrets are added.
             print(f"SKIP {sid}: account {acct!r} is not set up"); continue
+        if s.get("series"):
+            before = [i for (w, i) in series[s["series"]] if (w, i) < (t, sid) and i not in led]
+            if before:
+                print(f"WAITING {sid}: earlier frame(s) of {s['series']} not out yet: {', '.join(before)}")
+                continue
+        if dt.datetime.now(dt.timezone.utc) - began > dt.timedelta(minutes=18):
+            # Leave room in the 30-minute job: the rest goes out next run, still in order.
+            print(f"WAITING {sid}: this run is near its time limit, next run takes it")
+            continue
         if now - t > late:
             led[sid] = {"status": "missed", "due": t.isoformat()}
             print(f"MISSED {sid}: more than {cfg['max_late_minutes']} min late, not posting")
