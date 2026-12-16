@@ -1,4 +1,6 @@
-# Soul Blueprint cloud publisher
+# Social Studio cloud publisher
+One publisher for every brand the social-studio plugin posts to Instagram and Facebook by script (today Soul Blueprint and Memento Magic; each spec names its `account`). Repo: sagarsys/social-studio-publisher (renamed from soulblueprint-publisher; GitHub redirects the old name).
+
 Posts the approved specs in `specs/` to Instagram (and the Facebook Page, if set) from GitHub Actions, so your Mac can be off.
 Every 15 minutes it posts any approved spec whose `scheduled_for` time has passed, once. `published.json` records each post before it is sent, so a re-run never posts twice. A post more than 6 hours late is marked `missed`, not posted, and the run fails so GitHub emails you.
 
@@ -12,6 +14,7 @@ Every 15 minutes it posts any approved spec whose `scheduled_for` time has passe
 7. Tell Claude it passed. Claude then turns off the matching Claude scheduled tasks so nothing posts twice.
 
 ## Notes
+- Local clone made before the rename: run `git remote set-url origin https://github.com/sagarsys/social-studio-publisher.git` once in it.
 - GitHub can start scheduled runs 5 to 20 minutes late. Posts go out around their time, not to the minute.
 - To add a post: put its spec in `specs/` with `approved: true` and push.
 - `cloud.json` `post_from`: specs before this time are ignored (they were handled on the Mac).
