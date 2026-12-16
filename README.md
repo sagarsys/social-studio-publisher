@@ -15,3 +15,12 @@ Every 15 minutes it posts any approved spec whose `scheduled_for` time has passe
 - GitHub can start scheduled runs 5 to 20 minutes late. Posts go out around their time, not to the minute.
 - To add a post: put its spec in `specs/` with `approved: true` and push.
 - `cloud.json` `post_from`: specs before this time are ignored (they were handled on the Mac).
+
+## Second account: Memento Magic
+Specs with `"account": "memento-magic"` post to the Memento Magic Instagram account and Facebook Page instead. Their ids start with `mm-`, and their pictures and reels are served from memento-magic.app.
+To switch it on, add these repo secrets (Settings > Secrets and variables > Actions, or `gh secret set NAME`, which asks for the value without showing it):
+- `MM_IG_USER_ID`: the Memento Magic Instagram business account id. Required.
+- `MM_FB_PAGE_ID`: the Memento Magic Facebook Page id, for the Facebook cross-post.
+- `MM_META_ACCESS_TOKEN`: only if the Soul Blueprint token can't reach the new account. If you assign the new Page and Instagram account to the same system user, leave it out and the Soul Blueprint token is used.
+- `MM_FB_PAGE_ACCESS_TOKEN`: optional, same as for Soul Blueprint.
+Until `MM_IG_USER_ID` is set, Memento Magic specs show NOT READY in a check run and never post. The Soul Blueprint posts are not affected.

@@ -11,7 +11,8 @@ Stdlib only. Reads meta-social.config.json (access_token, ig_user_id) and a post
     "caption": "…",
     "alt_text": ["…", ...],                             # image/carousel: one per media item (warns if missing)
     "ai_generated": false,                              # true: apply Meta's "AI info" label on IG
-    "approved": false                                   # must be true to publish
+    "approved": false,                                  # must be true to publish
+    "account": "memento-magic"                          # optional: which account in the config; default "default"
   }
 
 Usage:
@@ -253,14 +254,18 @@ def main():
     g.add_argument("--facebook-only", action="store_true",
                    help="post only to the Facebook Page (backfill for a post already on Instagram)")
     a = ap.parse_args()
-    acct = json.load(open(a.config))["accounts"]["default"]
     spec = json.load(open(a.spec))
     spec.setdefault("caption", "")
+    name = spec.get("account", "default")
+    acct = json.load(open(a.config))["accounts"].get(name)
+    if not acct:
+        print(f"NOT READY:\n- account {name!r} is not set up (its GitHub secrets are missing)")
+        sys.exit(2)
     probs = check(spec)
     if probs:
         print("NOT READY:\n- " + "\n- ".join(probs))
         sys.exit(2)
-    print(f"READY: {spec['id']} ({spec['type']}, {len(spec['media'])} media, {len(spec['caption'])} chars)")
+    print(f"READY: {spec['id']} [{name}] ({spec['type']}, {len(spec['media'])} media, {len(spec['caption'])} chars)")
     if a.check:
         print("Facebook cross-post: " + ("on, Page " + acct["fb_page_id"] if acct.get("fb_page_id") else "OFF (no fb_page_id in config)"))
         return
