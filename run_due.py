@@ -23,6 +23,10 @@ def main():
     late = dt.timedelta(minutes=cfg["max_late_minutes"])
     now = dt.datetime.now(dt.timezone.utc)
     led = json.load(open("published.json"))
+    try:
+        accounts = json.load(open("meta-social.config.json"))["accounts"]
+    except FileNotFoundError:
+        accounts = {"default": {}}
     failed = False
     for f in sorted(glob.glob("specs/*.json") + glob.glob("remote_specs/*.json")):
         s = json.load(open(f)); sid = s["id"]; t = when(s["scheduled_for"])
@@ -30,6 +34,10 @@ def main():
             continue
         if s.get("approved") is not True:
             print(f"SKIP {sid}: not approved"); continue
+        acct = s.get("account", "default")
+        if acct not in accounts:
+            # Not recorded in the ledger, so it posts once the account's secrets are added.
+            print(f"SKIP {sid}: account {acct!r} is not set up"); continue
         if now - t > late:
             led[sid] = {"status": "missed", "due": t.isoformat()}
             print(f"MISSED {sid}: more than {cfg['max_late_minutes']} min late, not posting")
