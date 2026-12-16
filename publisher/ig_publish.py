@@ -11,6 +11,7 @@ Stdlib only. Reads meta-social.config.json (access_token, ig_user_id) and a post
     "caption": "…",
     "alt_text": ["…", ...],                             # image/carousel: one per media item (warns if missing)
     "ai_generated": false,                              # true: apply Meta's "AI info" label on IG
+    "audio": {"audio_id": "…", "audio_volume": 25, "video_volume": 100, "title": "…"},  # reels only: Instagram music
     "approved": false,                                  # must be true to publish
     "account": "memento-magic"                          # optional: which account in the config; default "default"
   }
@@ -118,6 +119,12 @@ def create(ig, token, spec, **p):
             return call("POST", f"{ig}/media", token, is_ai_generated="true", **p)["id"]
         except SystemExit as e:
             print(f"WARNING: is_ai_generated rejected ({e}); posting without it. Add the AI label in the app.")
+    if "audio_configuration" in p:
+        try:
+            return call("POST", f"{ig}/media", token, **p)["id"]
+        except SystemExit as e:
+            print(f"WARNING: audio rejected ({e}); posting the reel without Instagram music.")
+            p = {k: v for k, v in p.items() if k != "audio_configuration"}
     return call("POST", f"{ig}/media", token, **p)["id"]
 
 
@@ -138,6 +145,12 @@ def publish(spec, token, ig):
         wait_ready(cid, token, 120)
     elif t == "reel":
         p = dict(media_type="REELS", video_url=media[0], caption=cap, share_to_feed="true")
+        au = spec.get("audio") or {}
+        if au.get("audio_id"):
+            # Instagram Audio API (Facebook Login only): licensed music from Meta's catalogue.
+            p["audio_configuration"] = json.dumps({"audio_id": str(au["audio_id"]),
+                                                   "audio_volume": int(au.get("audio_volume", 25)),
+                                                   "video_volume": int(au.get("video_volume", 100))})
         if spec.get("cover_url"):
             p["cover_url"] = spec["cover_url"]
         cid = create(ig, token, spec, **p)
