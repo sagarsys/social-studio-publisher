@@ -21,6 +21,10 @@ jobs:
           IG: ${{ secrets.IG_USER_ID }}
           FBP: ${{ secrets.FB_PAGE_ID }}
           FBT: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+          MMT: ${{ secrets.MM_META_ACCESS_TOKEN }}
+          MMIG: ${{ secrets.MM_IG_USER_ID }}
+          MMFBP: ${{ secrets.MM_FB_PAGE_ID }}
+          MMFBT: ${{ secrets.MM_FB_PAGE_ACCESS_TOKEN }}
         run: |
           umask 077
           python3 - <<'P'
@@ -28,14 +32,22 @@ jobs:
           a = {"access_token": os.environ["T"], "ig_user_id": os.environ["IG"]}
           if os.environ.get("FBP"): a["fb_page_id"] = os.environ["FBP"]
           if os.environ.get("FBT"): a["fb_page_access_token"] = os.environ["FBT"]
-          json.dump({"accounts": {"default": a}}, open("meta-social.config.json", "w"))
+          accts = {"default": a}
+          # Memento Magic: its own Instagram account and Page. With no MM token of its own it uses
+          # the Soul Blueprint token, which works when both are assigned to the same system user.
+          if os.environ.get("MMIG"):
+              m = {"access_token": os.environ.get("MMT") or os.environ["T"], "ig_user_id": os.environ["MMIG"]}
+              if os.environ.get("MMFBP"): m["fb_page_id"] = os.environ["MMFBP"]
+              if os.environ.get("MMFBT"): m["fb_page_access_token"] = os.environ["MMFBT"]
+              accts["memento-magic"] = m
+          json.dump({"accounts": accts}, open("meta-social.config.json", "w"))
           P
           git config user.name "publisher-bot"; git config user.email "publisher-bot@users.noreply.github.com"
       - name: Fetch remote post queue
         run: python3 fetch_remote.py
       - name: Validate all specs (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'check'
-        run: for f in specs/*.json remote_specs/*.json; do [ -e "$f" ] || continue; python3 publisher/ig_publish.py "$f" --config meta-social.config.json --check || exit 1; done
+        run: bad=0; for f in specs/*.json remote_specs/*.json; do [ -e "$f" ] || continue; python3 publisher/ig_publish.py "$f" --config meta-social.config.json --check || bad=1; done; exit $bad
       - name: Dry run (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
         run: python3 run_due.py --dry-run
