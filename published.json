@@ -1,6 +1,7 @@
 {
  "2026-12-16-2027-by-sign": {
   "at": "2026-12-16T18:21:54.432982+00:00",
-  "status": "attempting"
+  "log": "PUBLISHED 2026-12-16-2027-by-sign: media 18004228914047164 https://www.instagram.com/p/DhBPXGXjQWV/\nFACEBOOK FAILED 2026-12-16-2027-by-sign (Instagram post is live, do not re-run --publish): Graph API error 401 on 1180508401818815/photos: {\"error\":{\"message\":\"Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":460,\"fbtrace_id\":\"A_5tjAufg-JN8tCiYTzhml9\"}}",
+  "status": "published"
  }
 }
