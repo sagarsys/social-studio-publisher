@@ -28,6 +28,7 @@ def main():
     except FileNotFoundError:
         accounts = {"default": {}}
     failed = False
+    deferred = set()  # put off by this run's time limit; the next run takes them
     began = dt.datetime.now(dt.timezone.utc)
     def due(f):
         return when(json.load(open(f))["scheduled_for"])
@@ -68,12 +69,17 @@ def main():
             before = [i for (w, i) in frames if (w, i) < (t, sid) and i not in led]
             if before:
                 print(f"WAITING {sid}: earlier frame(s) of {s['series']} not out yet: {', '.join(before)}")
-                failed = True
+                # Waiting behind a frame the time limit put off is a normal spillover, not a failure.
+                if any(i not in deferred for i in before):
+                    failed = True
+                else:
+                    deferred.add(sid)
                 continue
         if dt.datetime.now(dt.timezone.utc) - began > dt.timedelta(minutes=10):
             # Leave room in the 30-minute job (checkout, the remote fetch and a slow video upload
             # all count): the rest goes out next run, still in order.
             print(f"WAITING {sid}: this run is near its time limit, next run takes it")
+            deferred.add(sid)
             continue
         # Pre-flight check (no posting). If media is not online yet or the spec is invalid,
         # leave it out of the ledger so it is retried next run, until it is too late (then "missed").
