@@ -50,20 +50,30 @@ def main():
         if acct not in accounts:
             # Not recorded in the ledger, so it posts once the account's secrets are added.
             print(f"SKIP {sid}: account {acct!r} is not set up"); continue
-        if s.get("series"):
-            before = [i for (w, i) in series[s["series"]] if (w, i) < (t, sid) and i not in led]
-            if before:
-                print(f"WAITING {sid}: earlier frame(s) of {s['series']} not out yet: {', '.join(before)}")
-                continue
-        if dt.datetime.now(dt.timezone.utc) - began > dt.timedelta(minutes=18):
-            # Leave room in the 30-minute job: the rest goes out next run, still in order.
-            print(f"WAITING {sid}: this run is near its time limit, next run takes it")
-            continue
+        # The late check comes first, so a frame held below can never wait past its window unseen.
         if now - t > late:
             led[sid] = {"status": "missed", "due": t.isoformat()}
             print(f"MISSED {sid}: more than {cfg['max_late_minutes']} min late, not posting")
             failed = True
             if not dry: save(led, f"missed {sid}")
+            continue
+        if s.get("series"):
+            frames = series[s["series"]]
+            size = s.get("series_size")
+            if size and len(frames) < size:
+                # A frame file is missing this run (e.g. a remote download failed): hold them all.
+                print(f"WAITING {sid}: only {len(frames)} of {size} frames of {s['series']} found this run")
+                failed = True
+                continue
+            before = [i for (w, i) in frames if (w, i) < (t, sid) and i not in led]
+            if before:
+                print(f"WAITING {sid}: earlier frame(s) of {s['series']} not out yet: {', '.join(before)}")
+                failed = True
+                continue
+        if dt.datetime.now(dt.timezone.utc) - began > dt.timedelta(minutes=10):
+            # Leave room in the 30-minute job (checkout, the remote fetch and a slow video upload
+            # all count): the rest goes out next run, still in order.
+            print(f"WAITING {sid}: this run is near its time limit, next run takes it")
             continue
         # Pre-flight check (no posting). If media is not online yet or the spec is invalid,
         # leave it out of the ledger so it is retried next run, until it is too late (then "missed").
