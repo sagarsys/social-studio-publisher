@@ -1,11 +1,17 @@
 {
- "id": "2027-01-20-new-year",
- "type": "reel",
- "media": [
-  "https://media.soulblueprint.earth/jan2027v2/2027-01-20-new-year/SB-Reel-HD-New-Year.mp4"
- ],
- "caption": "Your January reset didn't stick? Human Design's new year hasn't started yet. It begins around the 22nd.\n\nIn Human Design the year begins when the Sun enters Gate 41, the start codon. And on the same day the first supermoon of 2027 is full.\n\nTry this: write down one thing you started in January that still feels true. Keep that. Let the rest go.\n\nSave this for the 22nd, and tell us your Human Design type below.\n\n#humandesign #supermoon #newyear2027",
- "scheduled_for": "2027-01-20T18:00:00+01:00",
- "approved": true,
- "share_to_feed": true
+  "id": "2027-01-20-new-year",
+  "type": "reel",
+  "media": [
+    "https://media.soulblueprint.earth/jan2027v2/2027-01-20-new-year/SB-Reel-HD-New-Year.mp4"
+  ],
+  "caption": "Your January reset didn't stick? Human Design's new year hasn't started yet. It begins around the 22nd.\n\nIn Human Design the year begins when the Sun enters Gate 41, the start codon. And on the same day the first supermoon of 2027 is full.\n\nTry this: write down one thing you started in January that still feels true. Keep that. Let the rest go.\n\nSave this for the 22nd, and tell us your Human Design type below.\n\n#humandesign #supermoon #newyear2027",
+  "scheduled_for": "2027-01-20T18:00:00+01:00",
+  "approved": true,
+  "share_to_feed": true,
+  "audio": {
+    "audio_id": "920231970522157",
+    "audio_volume": 30,
+    "video_volume": 100,
+    "title": "Open Air - Tokay"
+  }
 }
