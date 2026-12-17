@@ -5,14 +5,16 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check = validate all specs, dry = show what would post"
+        description: "check = validate all specs, dry = show what would post, publish = start the publishing loop now"
         default: "check"
 concurrency: { group: publish, cancel-in-progress: false }
 permissions: { contents: write }
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # GitHub starts scheduled runs late (gaps of 5-7 hours seen in Dec 2026), so one run
+    # keeps checking every 5 minutes for up to 5 h 45 min. Public repo: no minutes are billed.
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
       - name: Write config from secrets
@@ -51,6 +53,17 @@ jobs:
       - name: Dry run (manual run)
         if: github.event_name == 'workflow_dispatch' && inputs.mode == 'dry'
         run: python3 run_due.py --dry-run
-      - name: Publish what is due
-        if: github.event_name == 'schedule'
-        run: python3 run_due.py
+      - name: Publish what is due (keeps checking every 5 minutes)
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'publish')
+        run: |
+          end=$((SECONDS + 20700))   # 5 h 45 min, inside the 355-minute job limit
+          rc=0
+          while :; do
+            git pull -q --rebase || git rebase --abort || true
+            git push -q || true      # a ledger commit whose push failed last round
+            rm -rf remote_specs; python3 fetch_remote.py
+            python3 run_due.py || rc=1
+            [ $SECONDS -ge $end ] && break
+            sleep 300
+          done
+          exit $rc
