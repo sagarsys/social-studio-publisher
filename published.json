@@ -33,5 +33,9 @@
   "at": "2026-12-19T16:53:04.737351+00:00",
   "log": "PUBLISHED mm-2026-12-19-xmas-story-3: media 18015368570776519 (story: no permalink; check the profile)\nFACEBOOK PUBLISHED mm-2026-12-19-xmas-story-3: post 1488646876571562 (story)",
   "status": "published"
+ },
+ "mm-2026-12-19-xmas-story-4": {
+  "at": "2026-12-19T16:53:04.737351+00:00",
+  "status": "attempting"
  }
 }
