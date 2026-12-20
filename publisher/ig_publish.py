@@ -251,7 +251,17 @@ def crosspost_facebook(spec, acct):
         print("FACEBOOK SKIPPED: no fb_page_id in config (cross-posting not set up)")
         return
     try:
-        pid, link = publish_facebook(spec, acct)
+        try:
+            pid, link = publish_facebook(spec, acct)
+        except SystemExit as e:
+            # A stored Page token dies when its user session is invalidated (OAuth code 190,
+            # e.g. after a password change). Fetch a fresh one with access_token and retry once.
+            if not (acct.get("fb_page_access_token") and '"code":190' in str(e)):
+                raise
+            print(f"WARNING: stored Page token rejected ({e}); retrying with a Page token fetched from access_token. "
+                  "Delete or renew the FB_PAGE_ACCESS_TOKEN secret.")
+            acct = {k: v for k, v in acct.items() if k != "fb_page_access_token"}
+            pid, link = publish_facebook(spec, acct)
         print(f"FACEBOOK PUBLISHED {spec['id']}: post {pid} {link}")
     except SystemExit as e:
         print(f"FACEBOOK FAILED {spec['id']} (Instagram post is live, do not re-run --publish): {e}")
