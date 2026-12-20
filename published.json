@@ -4,6 +4,10 @@
   "log": "PUBLISHED 2026-12-16-2027-by-sign: media 18004228914047164 https://www.instagram.com/p/DhBPXGXjQWV/\nFACEBOOK FAILED 2026-12-16-2027-by-sign (Instagram post is live, do not re-run --publish): Graph API error 401 on 1180508401818815/photos: {\"error\":{\"message\":\"Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":460,\"fbtrace_id\":\"A_5tjAufg-JN8tCiYTzhml9\"}}",
   "status": "published"
  },
+ "2026-12-20-supermoon": {
+  "at": "2026-12-20T18:05:03.293586+00:00",
+  "status": "attempting"
+ },
  "mm-2026-12-19-hi-im-magic": {
   "at": "2026-12-19T16:04:50.521492+00:00",
   "log": "PUBLISHED mm-2026-12-19-hi-im-magic: media 18381878023213173 https://www.instagram.com/p/DhItzmNlmSj/\nFACEBOOK PUBLISHED mm-2026-12-19-hi-im-magic: post 1530358883489031_122107379823579240 https://www.facebook.com/122107379847579240/posts/122107379823579240",
