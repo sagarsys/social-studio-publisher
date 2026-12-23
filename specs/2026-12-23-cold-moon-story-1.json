@@ -1,0 +1,14 @@
+{
+ "id": "2026-12-23-cold-moon-story-1",
+ "type": "story",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2026-12-23-cold-moon/cold-moon-1.jpg"
+ ],
+ "caption": "",
+ "alt_text": "Full Cold Moon: tonight at 02:28 Amsterdam time the Moon turns full in Cancer, the closest full moon of the year.",
+ "ai_generated": false,
+ "scheduled_for": "2026-12-23T18:00:00[Europe/Amsterdam]",
+ "series": "2026-12-23-cold-moon-story",
+ "series_size": 5,
+ "approved": true
+}

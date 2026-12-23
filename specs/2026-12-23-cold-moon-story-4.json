@@ -1,0 +1,14 @@
+{
+ "id": "2026-12-23-cold-moon-story-4",
+ "type": "story",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2026-12-23-cold-moon/cold-moon-4.jpg"
+ ],
+ "caption": "",
+ "alt_text": "Will you step outside to look at it? Yes, I'll look up, or too cold for me.",
+ "ai_generated": false,
+ "scheduled_for": "2026-12-23T18:00:00[Europe/Amsterdam]",
+ "series": "2026-12-23-cold-moon-story",
+ "series_size": 5,
+ "approved": true
+}
