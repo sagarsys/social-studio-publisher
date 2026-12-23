@@ -49,6 +49,10 @@
   "log": "PUBLISHED 2026-12-23-cold-moon-story-1: media 18122603179819803 (story: no permalink; check the profile)\nWARNING: stored Page token rejected (Graph API error 401 on 1180508401818815/photos: {\"error\":{\"message\":\"Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":460,\"fbtrace_id\":\"AdMRBxOZ04OX5HJS94mZaUD\"}}); retrying with a Page token fetched from access_token. Delete or renew the FB_PAGE_ACCESS_TOKEN secret.\nFACEBOOK FAILED 2026-12-23-cold-moon-story-1 (Instagram post is live, do not re-run --publish): Graph API error 400 on 1180508401818815: {\"error\":{\"message\":\"(#100) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not support this operation. This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' feature or the 'Page Public Metadata Access' feature. Refer to https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/login-permissions#manage-pages, https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/feature#reference-PAGES_ACCESS and https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/feature#page-public-metadata-access for details.\",\"type\":\"OAuthException\",\"code\":100,\"fbtrace_id\":\"Ap1m0Sld-VCXreZl4eOCgG4\"}}",
   "status": "published"
  },
+ "2026-12-23-cold-moon-story-2": {
+  "at": "2026-12-23T17:02:43.101989+00:00",
+  "status": "attempting"
+ },
  "mm-2026-12-19-hi-im-magic": {
   "at": "2026-12-19T16:04:50.521492+00:00",
   "log": "PUBLISHED mm-2026-12-19-hi-im-magic: media 18381878023213173 https://www.instagram.com/p/DhItzmNlmSj/\nFACEBOOK PUBLISHED mm-2026-12-19-hi-im-magic: post 1530358883489031_122107379823579240 https://www.facebook.com/122107379847579240/posts/122107379823579240",
