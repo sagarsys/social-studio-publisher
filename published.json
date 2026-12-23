@@ -66,7 +66,8 @@
  },
  "2026-12-23-cold-moon-story-5": {
   "at": "2026-12-23T17:02:43.101989+00:00",
-  "status": "attempting"
+  "log": "PUBLISHED 2026-12-23-cold-moon-story-5: media 18135785644699249 (story: no permalink; check the profile)\nWARNING: stored Page token rejected (Graph API error 401 on 1180508401818815/photos: {\"error\":{\"message\":\"Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.\",\"type\":\"OAuthException\",\"code\":190,\"error_subcode\":460,\"fbtrace_id\":\"AMYcYwQk2MokTuVpFPVw1w4\"}}); retrying with a Page token fetched from access_token. Delete or renew the FB_PAGE_ACCESS_TOKEN secret.\nFACEBOOK FAILED 2026-12-23-cold-moon-story-5 (Instagram post is live, do not re-run --publish): Graph API error 400 on 1180508401818815: {\"error\":{\"message\":\"(#100) Object does not exist, cannot be loaded due to missing permission or reviewable feature, or does not support this operation. This endpoint requires the 'pages_read_engagement' permission or the 'Page Public Content Access' feature or the 'Page Public Metadata Access' feature. Refer to https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/login-permissions#manage-pages, https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/feature#reference-PAGES_ACCESS and https:\\/\\/developers.facebook.com\\/docs\\/apps\\/review\\/feature#page-public-metadata-access for details.\",\"type\":\"OAuthException\",\"code\":100,\"fbtrace_id\":\"AQZ07JE3-WUsV_olyDaE7td\"}}",
+  "status": "published"
  },
  "mm-2026-12-19-hi-im-magic": {
   "at": "2026-12-19T16:04:50.521492+00:00",
