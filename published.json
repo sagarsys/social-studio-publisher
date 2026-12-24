@@ -131,6 +131,7 @@
  },
  "mm-2026-12-25-reel-daily-routine": {
   "at": "2026-12-24T17:01:30.366910+00:00",
-  "status": "attempting"
+  "log": "PUBLISHED mm-2026-12-25-reel-daily-routine: media 18082349780458864 https://www.instagram.com/reel/DhVsdixSsYe/\nFACEBOOK PUBLISHED mm-2026-12-25-reel-daily-routine: post 2423680571763376 /reel/2423680571763376/",
+  "status": "published"
  }
 }
