@@ -22,6 +22,7 @@ Usage:
   python3 ig_publish.py spec.json --config meta-social.config.json --facebook-only  # FB Page only (backfill)
 """
 import argparse, json, sys, time, urllib.error, urllib.parse, urllib.request
+import uuid
 
 API = "https://graph.facebook.com/v24.0"
 
@@ -188,6 +189,43 @@ def page_token(acct):
     return r["access_token"]
 
 
+# Media is uploaded to Facebook as bytes. Letting Facebook fetch the URL fails when the host's
+# robots.txt blocks Meta's crawler (403 "Restricted by robots.txt", Dec 2026).
+def fetch_media(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Macintosh) SoulBlueprintPublisher/1.0"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read()
+
+
+def fb_photo(page, token, url, **params):
+    boundary = uuid.uuid4().hex
+    parts = [f'--{boundary}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode()
+             for k, v in params.items()]
+    parts += [f'--{boundary}\r\nContent-Disposition: form-data; name="source"; filename="media.jpg"\r\n'
+              'Content-Type: application/octet-stream\r\n\r\n'.encode(), fetch_media(url),
+              f"\r\n--{boundary}--\r\n".encode()]
+    req = urllib.request.Request(f"{API}/{page}/photos", method="POST", data=b"".join(parts),
+                                 headers={"Authorization": "Bearer " + token,
+                                          "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"Graph API error {e.code} on {page}/photos: {e.read().decode(errors='replace')}")
+
+
+def fb_upload_video(vid, token, url, what):
+    body = fetch_media(url)
+    req = urllib.request.Request(f"{RUPLOAD}/{vid}", method="POST", data=body,
+                                 headers={"Authorization": "OAuth " + token, "offset": "0",
+                                          "file_size": str(len(body)), "Content-Type": "application/octet-stream"})
+    try:
+        with urllib.request.urlopen(req, timeout=600) as r:
+            json.load(r)
+    except urllib.error.HTTPError as e:
+        raise SystemExit(f"Facebook {what} upload error {e.code}: {e.read().decode(errors='replace')}")
+
+
 def fb_wait_video(vid, token, timeout_s=600):
     start = time.time()
     while time.time() - start < timeout_s:
@@ -206,23 +244,17 @@ def publish_facebook(spec, acct):
     if t == "story":
         if is_video(media[0]):
             vid = call("POST", f"{page}/video_stories", tok, upload_phase="start")["video_id"]
-            req = urllib.request.Request(f"{RUPLOAD}/{vid}", method="POST", data=b"",
-                                         headers={"Authorization": "OAuth " + tok, "file_url": media[0]})
-            try:
-                with urllib.request.urlopen(req, timeout=300) as r:
-                    json.load(r)
-            except urllib.error.HTTPError as e:
-                raise SystemExit(f"Facebook story upload error {e.code}: {e.read().decode(errors='replace')}")
+            fb_upload_video(vid, tok, media[0], "story")
             r = call("POST", f"{page}/video_stories", tok, upload_phase="finish", video_id=vid)
         else:
-            photo = call("POST", f"{page}/photos", tok, url=media[0], published="false")["id"]
+            photo = fb_photo(page, tok, media[0], published="false")["id"]
             r = call("POST", f"{page}/photo_stories", tok, photo_id=photo)
         return r.get("post_id") or r.get("id") or "ok", "(story)"
     if t == "image":
-        r = call("POST", f"{page}/photos", tok, url=media[0], message=cap, alt_text_custom=alt(spec, 0))
+        r = fb_photo(page, tok, media[0], message=cap, alt_text_custom=alt(spec, 0))
         post_id = r.get("post_id") or r["id"]
     elif t == "carousel":
-        ids = [call("POST", f"{page}/photos", tok, url=u, published="false",
+        ids = [fb_photo(page, tok, u, published="false",
                     alt_text_custom=alt(spec, i))["id"] for i, u in enumerate(media)]
         params = {"message": cap}
         for i, fid in enumerate(ids):
@@ -230,13 +262,7 @@ def publish_facebook(spec, acct):
         post_id = call("POST", f"{page}/feed", tok, **params)["id"]
     else:  # reel
         vid = call("POST", f"{page}/video_reels", tok, upload_phase="start")["video_id"]
-        req = urllib.request.Request(f"{RUPLOAD}/{vid}", method="POST", data=b"",
-                                     headers={"Authorization": "OAuth " + tok, "file_url": media[0]})
-        try:
-            with urllib.request.urlopen(req, timeout=300) as r:
-                json.load(r)
-        except urllib.error.HTTPError as e:
-            raise SystemExit(f"Facebook reel upload error {e.code}: {e.read().decode(errors='replace')}")
+        fb_upload_video(vid, tok, media[0], "reel")
         call("POST", f"{page}/video_reels", tok, upload_phase="finish", video_id=vid,
              video_state="PUBLISHED", description=cap)
         fb_wait_video(vid, tok)
