@@ -1,0 +1,39 @@
+name: facebook-backfill
+# Posts one already-published spec to the Facebook Page only. Write its id to backfill/facebook.txt and push.
+on:
+  push:
+    branches: [main]
+    paths: ["backfill/facebook.txt"]
+concurrency: { group: facebook-backfill, cancel-in-progress: false }
+permissions: { contents: write }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Post to Facebook only
+        env:
+          T: ${{ secrets.META_ACCESS_TOKEN }}
+          IG: ${{ secrets.IG_USER_ID }}
+          FBP: ${{ secrets.FB_PAGE_ID }}
+          FBT: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          umask 077
+          id=$(tr -d '[:space:]' < backfill/facebook.txt)
+          [[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "bad id"; exit 1; }
+          log="backfill/$id.facebook.log"
+          if grep -q "^FACEBOOK PUBLISHED" "$log" 2>/dev/null; then echo "already on Facebook"; exit 1; fi
+          python3 - <<'P'
+          import json, os
+          a = {"access_token": os.environ["T"], "ig_user_id": os.environ["IG"]}
+          if os.environ.get("FBP"): a["fb_page_id"] = os.environ["FBP"]
+          if os.environ.get("FBT"): a["fb_page_access_token"] = os.environ["FBT"]
+          json.dump({"accounts": {"default": a}}, open("meta-social.config.json", "w"))
+          P
+          python3 publisher/ig_publish.py "specs/$id.json" --config meta-social.config.json --facebook-only 2>&1 | tee "$log" || true
+          rm meta-social.config.json
+          git config user.name "publisher-bot"; git config user.email "publisher-bot@users.noreply.github.com"
+          git add "$log"; git commit -qm "facebook backfill $id"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 10; done
+          grep -q "^FACEBOOK PUBLISHED" "$log"
