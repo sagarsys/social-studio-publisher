@@ -1,0 +1,41 @@
+name: facebook-upload-test
+# Uploads a reel spec's video to the Facebook Page and stops before publishing. Nothing goes public.
+on:
+  push:
+    branches: [main]
+    paths: ["backfill/upload-test.txt"]
+permissions: { contents: write }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Upload only
+        env:
+          T: ${{ secrets.META_ACCESS_TOKEN }}
+          FBP: ${{ secrets.FB_PAGE_ID }}
+          FBT: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          id=$(tr -d '[:space:]' < backfill/upload-test.txt)
+          [[ "$id" =~ ^[a-z0-9-]+$ ]] || { echo "bad id"; exit 1; }
+          log="backfill/$id.upload-test.log"
+          cat > /tmp/t.py <<'P'
+          import json, os, sys, time
+          sys.path.insert(0, "publisher")
+          import ig_publish as p
+          spec = json.load(open(f"specs/{sys.argv[1]}.json"))
+          acct = {"access_token": os.environ["T"], "fb_page_id": os.environ["FBP"]}
+          if os.environ.get("FBT"): acct["fb_page_access_token"] = os.environ["FBT"]
+          tok = p.page_token(acct)
+          vid = p.call("POST", f"{acct['fb_page_id']}/video_reels", tok, upload_phase="start")["video_id"]
+          p.fb_upload_video(vid, tok, spec["media"][0], "reel")
+          time.sleep(20)
+          st = p.call("GET", vid, tok, fields="status").get("status", {})
+          print("UPLOAD OK (not published)", vid, json.dumps(st))
+          P
+          python3 /tmp/t.py "$id" 2>&1 | tee "$log" || true
+          git config user.name "publisher-bot"; git config user.email "publisher-bot@users.noreply.github.com"
+          git add "$log"; git commit -qm "facebook upload test $id"
+          for i in 1 2 3 4 5; do git pull -q --rebase && git push -q && break; sleep 10; done
+          grep -q "^UPLOAD OK" "$log"
