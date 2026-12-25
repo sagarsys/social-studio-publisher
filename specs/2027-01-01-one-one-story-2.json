@@ -1,0 +1,14 @@
+{
+ "id": "2027-01-01-one-one-story-2",
+ "type": "story",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-01-one-one/one-one-2.jpg"
+ ],
+ "caption": "",
+ "alt_text": "Your year number: birth day plus birth month plus the year, reduced to one digit. Born 14 June gives 4 in 2027.",
+ "ai_generated": false,
+ "scheduled_for": "2027-01-01T10:00:00[Europe/Amsterdam]",
+ "series": "2027-01-01-one-one-story",
+ "series_size": 4,
+ "approved": false
+}

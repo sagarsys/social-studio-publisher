@@ -1,0 +1,15 @@
+{
+ "id": "mm-2026-12-31-year-end-story-4",
+ "account": "memento-magic",
+ "type": "story",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2026-12-31-year-end/year-end-4.jpg"
+ ],
+ "caption": "",
+ "alt_text": "What goes on your last page: a person, a place or a snack? memento-magic.app, free to use on web and Android.",
+ "ai_generated": false,
+ "scheduled_for": "2026-12-31T18:00:00[Europe/Amsterdam]",
+ "series": "mm-2026-12-31-year-end-story",
+ "series_size": 4,
+ "approved": true
+}

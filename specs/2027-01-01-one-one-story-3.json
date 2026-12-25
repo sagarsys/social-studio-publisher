@@ -1,0 +1,14 @@
+{
+ "id": "2027-01-01-one-one-story-3",
+ "type": "story",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-01-one-one/one-one-3.jpg"
+ ],
+ "caption": "",
+ "alt_text": "Lay one brick. Start one thing small enough to repeat. What would you start, even badly?",
+ "ai_generated": false,
+ "scheduled_for": "2027-01-01T10:00:00[Europe/Amsterdam]",
+ "series": "2027-01-01-one-one-story",
+ "series_size": 4,
+ "approved": false
+}
