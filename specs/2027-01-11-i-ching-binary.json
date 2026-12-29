@@ -1,0 +1,25 @@
+{
+ "id": "2027-01-11-i-ching-binary",
+ "type": "carousel",
+ "media": [
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-01-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-02-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-03-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-04-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-05-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-06-v3.jpg",
+  "https://raw.githubusercontent.com/sagarsys/social-studio-publisher/main/media/2027-01-11-i-ching-binary/SB-2027-01-11-i-ching-binary-07-v3.jpg"
+ ],
+ "caption": "Stuck in the middle of a change? The I Ching has a picture for that.\n\nIt has 64 of them, built from just two marks, a solid line and a broken one, stacked six high. A Jesuit, Joachim Bouvet, noticed that in one old order those pictures count from 0 to 63 in binary, the 0-and-1 counting computers use today. He told the German mathematician Leibniz, who had already worked that system out on his own. The news reached Leibniz in 1703.\n\nThat doesn't make a book of reflection into a computer. It's still a lovely thing: a way of looking at change that also happens to be tidy maths.\n\nWhat is changing in your life right now, even in a small way? You don't have to rush it.\n\nStart with the free preview. Link in bio.\n\n#iching #humandesign #genekeys",
+ "scheduled_for": "2027-01-11T19:00:00[Europe/Amsterdam]",
+ "alt_text": [
+  "Night navy cover with a large six-line figure: one unbroken gold line at the bottom and five broken lines above it. Text: Stuck mid-change? The I Ching draws moments like this. Six lines for the kind of moment you're in.",
+  "A solid yang line and a broken yin line above the numbers 2 to 64. Text: Two lines, six places. The I Ching, or Book of Changes, is a Chinese book whose oldest text is nearly 3,000 years old. It uses just two marks: a solid line (yang) and a broken line (yin). Stack six and you get a picture, called a hexagram. There are exactly 64.",
+  "A six-line figure, one gold solid line under five broken lines, labelled 24 Return. Text: One picture: Return. A conceptual example: you stopped painting a year ago, and this week you picked up a brush. The picture for that is number 24, Return: one solid line back at the bottom, under five broken ones. It is read as something starting again, still small.",
+  "A timeline from 1701 to 1703 above the Return figure, labelled book 24 and this count 32. Text: A mathematician's surprise. In 1701 the German mathematician Leibniz wrote to Joachim Bouvet, a Jesuit in Beijing, about counting with only 0 and 1. Computers count that way today. Bouvet saw the same pattern in an 11th-century order of the 64 pictures. There, Return is number 32, not 24.",
+  "Eight three-line figures counting 0 to 7. Text: Why 32? Read a broken line as 0 and a solid line as 1, so six broken lines make 0. Each line down is worth double the one above: 1, 2, 4, and so on, up to 32 at the bottom. Return has only its bottom line solid, so it counts as 32.",
+  "Six broken lines, number 2, changing into Return, number 24. Text: A moment, not a verdict. One line can change, turning one picture into another. Start with six broken lines (number 2), make the bottom one solid, and you get Return (number 24), like that brush picked up again. Human Design and Gene Keys, two modern self-reflection systems, use these same numbers. Where is something starting to change for you? A picture shows a moment, never a verdict. Be gentle with yours.",
+  "A faint chart wheel ringed with small marks, one in gold. Text: Meet one of your 64. The free preview shows your Sun, Moon, Rising, Human Design type and first Gene Key. Start with the free preview. Link in bio."
+ ],
+ "approved": false
+}
