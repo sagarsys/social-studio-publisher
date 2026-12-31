@@ -153,5 +153,9 @@
   "at": "2026-12-29T18:00:05.251115+00:00",
   "log": "PUBLISHED mm-2026-12-29-secrets-safe: media 17979063879071141 https://www.instagram.com/p/Dhiq8gsjeci/\nFACEBOOK PUBLISHED mm-2026-12-29-secrets-safe: post 1530358883489031_122111927565579240 https://www.facebook.com/122107379847579240/posts/122111927565579240",
   "status": "published"
+ },
+ "mm-2026-12-31-wardrobe": {
+  "at": "2026-12-31T08:04:26.385065+00:00",
+  "status": "attempting"
  }
 }
