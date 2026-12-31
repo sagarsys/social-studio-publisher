@@ -171,6 +171,7 @@
  },
  "mm-2026-12-31-year-end-story-2": {
   "at": "2026-12-31T17:04:43.326964+00:00",
-  "status": "attempting"
+  "log": "PUBLISHED mm-2026-12-31-year-end-story-2: media 18451230283179241 (story: no permalink; check the profile)\nFACEBOOK PUBLISHED mm-2026-12-31-year-end-story-2: post 1496098575294778 (story)",
+  "status": "published"
  }
 }
