@@ -96,7 +96,8 @@
  },
  "2027-01-01-one-one-v2-story-2": {
   "at": "2027-01-01T09:03:24.250962+00:00",
-  "status": "attempting"
+  "log": "PUBLISHED 2027-01-01-one-one-v2-story-2: media 18126212176948317 (story: no permalink; check the profile)\nFACEBOOK PUBLISHED 2027-01-01-one-one-v2-story-2: post 1197986775977064 (story)",
+  "status": "published"
  },
  "mm-2026-12-19-hi-im-magic": {
   "at": "2026-12-19T16:04:50.521492+00:00",
